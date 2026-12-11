@@ -18,7 +18,9 @@ import {
   saveConfig,
   activeProfileOf,
   isDirectTodoist,
+  isDirectRtm,
   isTodoistMissingToken,
+  isRtmMissingLogin,
   setActiveConnection,
   loadTaskSources,
   saveTaskSources,
@@ -1464,6 +1466,12 @@ export async function explainSyncFailure(
       'and one wrong character is enough.'
     );
   }
+  if (isRtmMissingLogin(config)) {
+    return (
+      'Remember The Milk is not connected yet. Open Settings, tap CONNECT ' +
+      'REMEMBER THE MILK, scan the code with your phone and allow access.'
+    );
+  }
   // A missing list already says which list. Adding "Reached the server, but
   // list X does not exist" underneath just says it twice; the useful half is
   // the names, which the branch below supplies.
@@ -1476,6 +1484,22 @@ export async function explainSyncFailure(
     } catch {
       return base;
     }
+  }
+  // RTM, like direct-Todoist, has no server or address to diagnose.
+  if (isDirectRtm(config)) {
+    try {
+      const lists = await fetchLists(config);
+      if (!lists.includes(config.listName)) {
+        lines.push(
+          '',
+          `Remember The Milk has no list named "${config.listName}". ` +
+            (lists.length ? `Available: ${lists.join(', ')}` : 'It reported no lists at all.'),
+        );
+      }
+    } catch {
+      lines.push('', "Couldn't reach Remember The Milk -- check the Supernote is online.");
+    }
+    return lines.join('\n');
   }
   // Direct-Todoist talks to Todoist over the internet, so there is no address,
   // no server and no Wi-Fi to advise about. An empty host is CORRECT here.

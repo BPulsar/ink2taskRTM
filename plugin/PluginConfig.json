@@ -1,9 +1,9 @@
 {
   "name": "Ink2Task",
-  "desc": "Handwrite and check off tasks on your Supernote, synced with Apple Reminders, Google Tasks, Todoist, or TickTick",
+  "desc": "Handwrite and check off tasks on your Supernote, synced with Apple Reminders, Google Tasks, Todoist, TickTick, or Remember The Milk",
   "iconPath": "assets/icon.png",
-  "versionName": "1.5.9",
-  "versionCode": "213",
+  "versionName": "1.5.9.1",
+  "versionCode": "214",
   "pluginID": "ink2task001",
   "pluginKey": "Ink2Task",
   "jsMainPath": "index",

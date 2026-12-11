@@ -398,6 +398,8 @@ function serviceName(backend?: string): string {
       return 'Todoist';
     case 'ticktick':
       return 'TickTick';
+    case 'rtm':
+      return 'Remember The Milk';
     default:
       return 'this profile';
   }

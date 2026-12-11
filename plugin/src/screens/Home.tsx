@@ -61,6 +61,7 @@ import {ensurePermissions, ensureInternet, forgetPermission} from '../utils/perm
 import {diagnoseTransports} from '../utils/lanHttp';
 import {explainDenied, PERMISSIONS} from '../utils/permissionPolicy';
 import pluginConfig from '../../PluginConfig.json';
+import RtmConnect from './RtmConnect';
 
 // A curated set of readable device fonts (from /system/fonts). Not the full
 // system list -- most of those are non-Latin script fonts. '' = default.
@@ -552,7 +553,11 @@ export default function Home() {
       // point at the thing it DOES need (a token) rather than an IP field that
       // isn't even shown for this backend.
       const hint =
-        p.backend === 'todoist'
+        p.backend === 'rtm'
+          ? p.token
+            ? ''
+            : ' — tap CONNECT REMEMBER THE MILK below'
+          : p.backend === 'todoist'
           ? p.token
             ? ''
             : ' — set its API token below'
@@ -697,7 +702,15 @@ export default function Home() {
                 Active: {config.profiles[config.activeProfile]?.label}
               </Text>
 
-              {config.profiles[config.activeProfile]?.backend === 'todoist' ? (
+              {config.profiles[config.activeProfile]?.backend === 'rtm' ? (
+                <RtmConnect
+                  config={config}
+                  onConfig={async next => {
+                    setConfig(next);
+                    await saveConfig(next);
+                  }}
+                />
+              ) : config.profiles[config.activeProfile]?.backend === 'todoist' ? (
                 <>
                   <Text style={styles.stepLabel}>Enter your Todoist API token</Text>
                   <Field

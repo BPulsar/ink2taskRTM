@@ -66,7 +66,7 @@ export type ConnectionProfile = {
   /** Short label shown on the switcher, e.g. "Apple Reminders" or "Google Tasks". */
   label: string;
   /** Which backend this profile expects, so Wi-Fi discovery finds the right server. */
-  backend: 'apple' | 'google' | 'todoist' | 'ticktick';
+  backend: 'apple' | 'google' | 'todoist' | 'ticktick' | 'rtm';
   host: string;
   port: number;
   listName: string;
@@ -74,6 +74,10 @@ export type ConnectionProfile = {
    * Todoist personal API token. When set on a Todoist profile, the plugin talks
    * DIRECTLY to Todoist's cloud API (no companion server) and host/port are
    * ignored -- SuperTask-style. Leave blank to use a todoist-server instead.
+   *
+   * Remember The Milk profiles store only a marker here ("rtm:<username>")
+   * once the QR login has run. The real RTM token lives in the plugin's
+   * private directory (see api/rtm.ts), so it is never synced to the cloud.
    */
   token?: string;
 };
@@ -228,6 +232,7 @@ const DEFAULT_CONFIG: Ink2TaskConfig = {
     {label: 'Google Tasks', backend: 'google', host: '', port: 8943, listName: 'Inbox'},
     {label: 'Todoist', backend: 'todoist', host: '', port: 8944, listName: 'Inbox'},
     {label: 'TickTick', backend: 'ticktick', host: '', port: 8955, listName: 'Inbox'},
+    {label: 'Remember The Milk', backend: 'rtm', host: '', port: 8956, listName: 'Inbox'},
   ],
   activeProfile: 0,
   notePath: DEFAULT_NOTE_PATH,
@@ -357,6 +362,7 @@ const PROFILE_DEFAULTS: ConnectionProfile[] = [
   {label: 'Google Tasks', backend: 'google', host: '', port: 8943, listName: 'Inbox'},
   {label: 'Todoist', backend: 'todoist', host: '', port: 8944, listName: 'Inbox'},
   {label: 'TickTick', backend: 'ticktick', host: '192.168.1.0', port: 8955, listName: 'Inbox'},
+  {label: 'Remember The Milk', backend: 'rtm', host: '', port: 8956, listName: 'Inbox'},
 ];
 
 function normalizeProfiles(config: Ink2TaskConfig): Ink2TaskConfig {
@@ -682,6 +688,22 @@ export function isDirectTodoist(config: Ink2TaskConfig): boolean {
 export function isTodoistMissingToken(config: Ink2TaskConfig): boolean {
   const p = activeProfileOf(config);
   return p.backend === 'todoist' && !(p.token && p.token.trim().length > 0);
+}
+
+/** True when the active profile is Remember The Milk (always direct, no server). */
+export function isDirectRtm(config: Ink2TaskConfig): boolean {
+  return activeProfileOf(config).backend === 'rtm';
+}
+
+/** A Remember The Milk profile whose QR login has never been completed. */
+export function isRtmMissingLogin(config: Ink2TaskConfig): boolean {
+  const p = activeProfileOf(config);
+  return p.backend === 'rtm' && !(p.token && p.token.startsWith('rtm:'));
+}
+
+/** Backends the plugin talks to over the internet itself: nothing to discover on Wi-Fi. */
+export function isDirectCloud(config: Ink2TaskConfig): boolean {
+  return isDirectTodoist(config) || isDirectRtm(config);
 }
 
 /** Sets the Todoist token on the active profile (for the token settings field). */

@@ -33,7 +33,7 @@ export type ServerFeature = 'subtasks';
  * deliberately absent: EventKit has no subtask API (see RemoteReminder.parentId),
  * so telling the user to update their Mac server would be actively wrong.
  */
-const SUBTASK_CAPABLE_BACKENDS = ['todoist', 'google', 'ticktick'];
+const SUBTASK_CAPABLE_BACKENDS = ['todoist', 'google', 'ticktick', 'rtm'];
 
 export type HealthResult =
   | {

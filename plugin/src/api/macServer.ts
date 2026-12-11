@@ -14,7 +14,16 @@ import type {Ink2TaskConfig} from '../utils/config';
 // when it is in force. See utils/lanHttp.ts.
 import {lanFetch} from '../utils/lanHttp';
 import type {LanResponse} from '../utils/lanHttp';
-import {isDirectTodoist, activeProfileOf} from '../utils/config';
+import {isDirectTodoist, isDirectRtm, activeProfileOf} from '../utils/config';
+import {
+  rtmLists,
+  rtmReminders,
+  rtmCreate,
+  rtmComplete,
+  rtmUncomplete,
+  rtmCheck,
+  rtmSetDue,
+} from './rtm';
 import {
   todoistLists,
   todoistReminders,
@@ -110,6 +119,8 @@ function serverLabel(config: Ink2TaskConfig): string {
       return 'Google Tasks server';
     case 'ticktick':
       return 'TickTick server';
+    case 'rtm':
+      return 'Remember The Milk';
     default:
       return 'Mac server';
   }
@@ -176,6 +187,10 @@ async function describeError(res: LanResponse, fallback: string): Promise<string
 /** Confirms the Mac server is reachable and talking to the right list. */
 export async function checkHealth(config: Ink2TaskConfig): Promise<HealthResult> {
   try {
+    if (isDirectRtm(config)) {
+      await rtmCheck();
+      return {ok: true, listName: config.listName, backend: 'rtm', features: ['subtasks']};
+    }
     if (isDirectTodoist(config)) {
       await todoistCheck(token(config));
       // No server in this mode: the plugin calls Todoist itself, so its
@@ -200,6 +215,7 @@ export async function checkHealth(config: Ink2TaskConfig): Promise<HealthResult>
 
 /** Lists the names of every list, for the on-device list picker. */
 export async function fetchLists(config: Ink2TaskConfig): Promise<string[]> {
+  if (isDirectRtm(config)) return rtmLists();
   if (isDirectTodoist(config)) return todoistLists(token(config));
   const res = await withTimeout(lanFetch(`${baseUrl(config)}/lists`), config);
   if (!res.ok) {
@@ -213,6 +229,7 @@ export async function fetchLists(config: Ink2TaskConfig): Promise<string[]> {
 export async function fetchReminders(
   config: Ink2TaskConfig,
 ): Promise<RemoteReminder[]> {
+  if (isDirectRtm(config)) return rtmReminders(config.listName);
   if (isDirectTodoist(config)) return todoistReminders(token(config), config.listName);
   const res = await withTimeout(
     lanFetch(`${baseUrl(config)}/reminders?list=${encodeURIComponent(config.listName)}`),
@@ -235,6 +252,7 @@ export async function completeReminders(
   ids: string[],
 ): Promise<{completed: string[]; failed: string[]}> {
   if (ids.length === 0) return {completed: [], failed: []};
+  if (isDirectRtm(config)) return rtmComplete(ids);
   if (isDirectTodoist(config)) return todoistComplete(token(config), ids);
   const res = await withTimeout(
     lanFetch(`${baseUrl(config)}/complete`, {
@@ -275,6 +293,8 @@ export async function createReminder(
   // last child, which is where a newly added subtask belongs. The setting
   // itself is untouched -- this is per-task, for this create only.
   const atStart = config.newTaskPosition === 'start' && !parentId;
+  // RTM has no manual order, so "at the start" has nothing to act on there.
+  if (isDirectRtm(config)) return rtmCreate(config.listName, title, due, parentId);
   if (isDirectTodoist(config)) {
     return todoistCreate(token(config), config.listName, title, due, parentId, atStart);
   }
@@ -316,6 +336,7 @@ export async function updateReminderDue(
   id: string,
   due: string,
 ): Promise<void> {
+  if (isDirectRtm(config)) return rtmSetDue(id, due);
   if (isDirectTodoist(config)) return todoistSetDue(token(config), id, due);
   if (activeProfileOf(config).backend === 'ticktick') return pushTicktickDue(config, id, due);
   if (activeProfileOf(config).backend === 'google') {
@@ -386,6 +407,7 @@ export async function uncompleteReminders(
   ids: string[],
 ): Promise<{uncompleted: string[]; failed: string[]}> {
   if (ids.length === 0) return {uncompleted: [], failed: []};
+  if (isDirectRtm(config)) return rtmUncomplete(ids);
   const res = await withTimeout(
     lanFetch(`${baseUrl(config)}/uncomplete`, {
       method: 'POST',

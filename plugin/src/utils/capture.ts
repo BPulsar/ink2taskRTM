@@ -30,7 +30,7 @@ import type {ChecklistEntry, Ink2TaskConfig} from './config';
 
 type Rect = {left: number; top: number; right: number; bottom: number};
 
-const PLUGIN_TEXT = /^(UPDATED:|GOOGLE TASKS|APPLE REMINDERS|TODOIST|TICKTICK|\+\s*\d+\s*MORE)/i;
+const PLUGIN_TEXT = /^(UPDATED:|GOOGLE TASKS|APPLE REMINDERS|TODOIST|TICKTICK|REMEMBER THE MILK|\+\s*\d+\s*MORE)/i;
 
 export type CaptureResult = {
   /** Titles of tasks created from handwriting this pass. */

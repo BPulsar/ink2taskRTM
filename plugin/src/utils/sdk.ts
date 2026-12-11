@@ -1,3 +1,4 @@
+import {isRtmAuthError} from '../api/rtmCore';
 import {PluginCommAPI} from 'sn-plugin-lib';
 import {isDenialMessage, withoutDenialMarker} from './permissionPolicy';
 
@@ -101,6 +102,7 @@ export async function withTimeout<T>(promise: Promise<T>, ms: number, what: stri
  */
 export function isAuthFailure(raw: string): boolean {
   return (
+    isRtmAuthError(raw) ||
     /\b(401|403)\b/.test(raw) ||
     /unauthorized|invalid[_ -]?token|invalid[_ -]?api[_ -]?key|forbidden|authentication failed/i.test(
       raw,
@@ -115,6 +117,13 @@ export function friendlyErrorMessage(raw: string, serviceLabel?: string): string
   // Checked before anything else: an auth failure's raw text is a wall of JSON
   // (Todoist 401 returns error_code/event_id/retry_after/error_tag), which told
   // the user nothing about the one thing that was actually wrong -- the token.
+  // RTM has no token to type: the fix is to run the QR login again.
+  if (isRtmAuthError(raw)) {
+    return (
+      'Remember The Milk is not connected (or its login was revoked), so nothing was synced. ' +
+      'Open Settings and tap CONNECT REMEMBER THE MILK, then scan the code with your phone.'
+    );
+  }
   if (isAuthFailure(raw)) {
     const who = serviceLabel || 'The service';
     return (

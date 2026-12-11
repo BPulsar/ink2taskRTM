@@ -13,7 +13,14 @@
  */
 import {discoverServer} from './discover';
 import {isNetworkError} from './ticktickSync';
-import {replaceStaleServerAddress, saveConfig, isDirectTodoist, isTodoistMissingToken} from './config';
+import {
+  replaceStaleServerAddress,
+  saveConfig,
+  isDirectCloud,
+  isDirectRtm,
+  isTodoistMissingToken,
+  isRtmMissingLogin,
+} from './config';
 import type {Ink2TaskConfig} from './config';
 
 /**
@@ -51,7 +58,15 @@ export async function taskCallWithAutoRecover<T>(
   if (isTodoistMissingToken(config)) {
     throw new Error('No Todoist token is saved.');
   }
-  if (!config.host.trim() && !isDirectTodoist(config)) {
+  if (isRtmMissingLogin(config)) {
+    throw new Error(
+      'Remember The Milk is not connected. Open Settings and tap CONNECT REMEMBER THE MILK.',
+    );
+  }
+  // RTM has no server: never sweep the Wi-Fi for one, and a network failure is
+  // just a network failure.
+  if (isDirectRtm(config)) return {result: await call(config), config};
+  if (!config.host.trim() && !isDirectCloud(config)) {
     const backend = config.profiles[config.activeProfile]?.backend;
     const found = await discoverServer(config.port, backend, config.host).catch(() => null);
     if (found) {
@@ -93,7 +108,7 @@ export async function checkHealthWithAutoRecover(
   check: (config: Ink2TaskConfig) => Promise<{ok: boolean}>,
 ): Promise<{result: any; config: Ink2TaskConfig}> {
   const first = await check(config);
-  if (first.ok || isDirectTodoist(config)) return {result: first, config};
+  if (first.ok || isDirectCloud(config)) return {result: first, config};
 
   const backend = config.profiles[config.activeProfile]?.backend;
   const found = await discoverServer(config.port, backend, config.host).catch(() => null);
